@@ -45,6 +45,7 @@ export const BOOTSTRAPPED_ADMIN_EMAIL = 'gjjkjljhgjklh6@gmail.com';
 export const BOOTSTRAPPED_ADMIN_EMAILS = [
   'gjjkjljhgjklh6@gmail.com',
   'vivenext1@gmail.com',
+  'sahonerosara14@gmail.com',
 ] as const;
 
 export function isUserBootstrappedAdmin(email?: string | null, emailVerified?: boolean | null): boolean {
