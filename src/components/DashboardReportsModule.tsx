@@ -1,6 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { BarChart3, Download, FileSpreadsheet, FileText, TrendingUp } from 'lucide-react';
-import { AFFILIATION_PACKAGES, BONUS_LABELS, RANK_MAP } from '../data/compensationPlan';
+import {
+  AFFILIATION_PACKAGES,
+  BONUS_LABELS,
+  CV_TO_BS_DEFAULT,
+  RANK_MAP,
+  getUpgradeToPremiumStatus,
+} from '../data/compensationPlan';
 import { exportToExcel, exportToPdf, type ExportColumn } from '../services/exportService';
 import type { Commission, Order, Partner, PlanConfig } from '../types/vivenext';
 
@@ -32,7 +38,7 @@ export const DashboardReportsModule: React.FC<DashboardReportsModuleProps> = ({
     const totalSalesBs = validatedOrders.reduce((s, o) => s + o.totalBs, 0);
     const totalOrdersCv = validatedOrders.reduce((s, o) => s + o.totalCv, 0);
     const networkTeamCv = partners.reduce((s, p) => s + p.personalCv, 0) + totalOrdersCv;
-    const cvRate = planConfig?.cvToBsRate ?? 5;
+    const cvRate = planConfig?.cvToBsRate ?? CV_TO_BS_DEFAULT;
     const globalCvValueBs = Math.max(networkTeamCv * cvRate, 1);
 
     const totalCommissionsBs = commissions
@@ -75,9 +81,9 @@ export const DashboardReportsModule: React.FC<DashboardReportsModuleProps> = ({
       counts[p.packageTier] = (counts[p.packageTier] || 0) + 1;
     });
     return [
-      { label: 'Distribuidor Base', count: counts.base, color: '#64748B' },
-      { label: 'Emprendedor', count: counts.emprendedor, color: '#0F172A' },
-      { label: 'Emprendedor Élite', count: counts.elite, color: '#8B1E24' },
+      { label: 'Paquete Distribuidor (75 PV · 56.25 CV)', count: counts.base, color: '#64748B' },
+      { label: 'Emprendedor (150 PV · 112.5 CV)', count: counts.emprendedor, color: '#0F172A' },
+      { label: 'Emprendedor Premium (300 PV · 225 CV)', count: counts.elite, color: '#8B1E24' },
     ];
   }, [partners]);
 
@@ -156,14 +162,14 @@ export const DashboardReportsModule: React.FC<DashboardReportsModuleProps> = ({
     );
     const rows = filtered.map((c) => ({
       partnerName: c.partnerName,
-      bonusLabel: BONUS_LABELS[c.bonusType],
+      bonusLabel: BONUS_LABELS[c.bonusType] || c.bonusType,
       level: c.level,
       baseCv: c.baseCv,
       ratePercent: c.ratePercent,
       amountBs: Number(c.amountBs.toFixed(2)),
       status: c.status.toUpperCase(),
     }));
-    return { title: 'Liquidación de Comisiones (Bonos 1 al 9)', columns, rows };
+    return { title: 'Liquidación de Comisiones del Plan', columns, rows };
   }, [dataset, statusFilter, orders, partners, commissions]);
 
   const maxPkgCount = Math.max(...packageBreakdown.map((b) => b.count), 1);
@@ -197,6 +203,47 @@ export const DashboardReportsModule: React.FC<DashboardReportsModuleProps> = ({
           </button>
         </div>
       </div>
+
+      {(() => {
+        const upgradeStatus = getUpgradeToPremiumStatus(currentPartner.packageTier, currentPartner.joinedAt);
+        if (!upgradeStatus.requiresUpgrade) return null;
+        return (
+          <div
+            className={`p-4 rounded-xl border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+              upgradeStatus.isWithinWindow
+                ? 'bg-amber-50 border-amber-200 text-amber-900'
+                : 'bg-red-50 border-red-200 text-red-800'
+            }`}
+          >
+            <div>
+              <strong>Ascenso a Emprendedor Premium (300 PV):</strong>{' '}
+              {upgradeStatus.isWithinWindow ? (
+                <>
+                  Con tu <strong>{AFFILIATION_PACKAGES[currentPartner.packageTier].name}</strong> tienes{' '}
+                  <strong>6 meses</strong> para subir a <strong>Emprendedor Premium</strong>
+                  {upgradeStatus.deadlineDate
+                    ? ` (hasta el ${upgradeStatus.deadlineDate.toLocaleDateString('es-BO')} · ${upgradeStatus.daysRemaining} días restantes).`
+                    : '.'}
+                </>
+              ) : (
+                <>
+                  El plazo de 6 meses para pasar a Emprendedor Premium
+                  {upgradeStatus.deadlineDate ? ` finalizó el ${upgradeStatus.deadlineDate.toLocaleDateString('es-BO')}.` : ' finalizó.'}
+                </>
+              )}
+            </div>
+            {upgradeStatus.isWithinWindow && (
+              <button
+                type="button"
+                onClick={() => onNavigate('store')}
+                className="px-3 py-1.5 bg-[#8B1E24] text-white font-semibold rounded-lg hover:bg-[#73181D] whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                Ir a Tienda
+              </button>
+            )}
+          </div>
+        );
+      })()}
 
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -304,7 +351,7 @@ export const DashboardReportsModule: React.FC<DashboardReportsModuleProps> = ({
             ))}
           </div>
           <div className="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
-            Tasa oficial activa: <strong className="font-mono-num text-slate-800">1 CV = {planConfig?.cvToBsRate ?? 5} Bs</strong> ·
+            Tasa oficial activa: <strong className="font-mono-num text-slate-800">1 CV = {planConfig?.cvToBsRate ?? CV_TO_BS_DEFAULT} Bs</strong> ·
             Recompra mínima: <strong className="font-mono-num text-slate-800">{planConfig?.minMonthlyPv ?? 75} PV/mes</strong>
           </div>
         </div>

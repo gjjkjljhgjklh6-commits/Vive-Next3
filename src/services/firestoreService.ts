@@ -21,6 +21,7 @@ import {
   CV_TO_BS_DEFAULT,
   RANK_MAP,
   determineQualifiedRank,
+  getUpgradeToPremiumStatus,
 } from '../data/compensationPlan';
 import type {
   AffiliatePin,
@@ -149,7 +150,7 @@ export async function purgeAllFirestoreData(
 
     await setDoc(doc(db, 'plan_config', 'default'), {
       id: 'default',
-      cvToBsRate: 5,
+      cvToBsRate: CV_TO_BS_DEFAULT,
       minMonthlyPv: 75,
       maxPayoutRatioPercent: 48,
       binaryEquilibriumPercent: 30,
@@ -244,7 +245,7 @@ export async function ensureCleanProductionDatabase(
     if (!configSnap.exists()) {
       await setDoc(doc(db, 'plan_config', 'default'), {
         id: 'default',
-        cvToBsRate: 5,
+        cvToBsRate: CV_TO_BS_DEFAULT,
         minMonthlyPv: 75,
         maxPayoutRatioPercent: 48,
         binaryEquilibriumPercent: 30,
@@ -254,6 +255,23 @@ export async function ensureCleanProductionDatabase(
         updatedBy: adminEmail,
         updatedAt: serverTimestamp(),
       });
+    } else if (configSnap.data()?.cvToBsRate === 3) {
+      const rateRestoredSnap = await getDocs(
+        query(collection(db, 'audit_logs'), where('action', '==', 'PLAN_RATE_CV5_RESTORED_V1'))
+      );
+      if (rateRestoredSnap.empty) {
+        await updateDoc(doc(db, 'plan_config', 'default'), {
+          cvToBsRate: CV_TO_BS_DEFAULT,
+          updatedBy: adminEmail,
+          updatedAt: serverTimestamp(),
+        });
+        await logAudit(
+          'PLAN_RATE_CV5_RESTORED_V1',
+          'plan_config',
+          'default',
+          'Tasa oficial restaurada a 1 CV = 5 Bs según configuración del plan.'
+        );
+      }
     }
 
     const rootSnap = await getDoc(doc(db, 'partners', 'vn_root'));
@@ -873,8 +891,49 @@ export async function adminDeleteCommission(commissionId: string): Promise<void>
 }
 
 export async function createOrder(order: Omit<Order, 'id' | 'orderNumber' | 'createdAt' | 'updatedAt'>): Promise<string> {
+  const cleanRef = order.paymentReference.trim().toUpperCase();
+  if (cleanRef.length < 6) {
+    throw new Error('Ingresa un número de comprobante o transacción válido (mínimo 6 caracteres).');
+  }
+  if (typeof order.paidAmountBs === 'number' && Math.abs(order.paidAmountBs - order.totalBs) > 0.01) {
+    throw new Error(
+      `El monto confirmado (${order.paidAmountBs.toFixed(2)} Bs) no coincide con el total del pedido (${order.totalBs.toFixed(2)} Bs).`
+    );
+  }
+
+  try {
+    const dupSnap = await getDocs(
+      query(collection(db, 'orders'), where('paymentReference', '==', cleanRef))
+    );
+    const hasDuplicate = dupSnap.docs.some((d) => d.data()?.paymentStatus !== 'rechazado');
+    if (hasDuplicate) {
+      throw new Error(
+        `El número de comprobante "${cleanRef}" ya fue registrado en otro pedido. Verifica el código único de tu transferencia.`
+      );
+    }
+  } catch (err) {
+    if (err instanceof Error && err.message.includes('ya fue registrado')) {
+      throw err;
+    }
+    // Continue if query index/permission check fails; admin still checks duplicates
+  }
+
   const id = makeId('ord');
   const orderNumber = `VN-2026-${Math.floor(1000 + Math.random() * 8999)}`;
+  const verificationDigestInput = `${order.partnerId}|${cleanRef}|${order.totalBs.toFixed(2)}|${order.paymentMethod}`;
+  let verificationCode = `VN-VER-${orderNumber.slice(-4)}`;
+  try {
+    const hashBuf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verificationDigestInput));
+    const hex = Array.from(new Uint8Array(hashBuf))
+      .slice(0, 5)
+      .map((b) => b.toString(16).padStart(2, '0'))
+      .join('')
+      .toUpperCase();
+    verificationCode = `VN-${hex}`;
+  } catch {
+    // Fallback verification code kept
+  }
+
   let pinProof = '';
   if (!auth.currentUser) {
     try {
@@ -886,6 +945,8 @@ export async function createOrder(order: Omit<Order, 'id' | 'orderNumber' | 'cre
   try {
     await setDoc(doc(db, 'orders', id), {
       ...order,
+      paymentReference: cleanRef,
+      verificationCode: order.verificationCode || verificationCode,
       ...(pinProof ? { pinProof } : {}),
       id,
       orderNumber,
@@ -920,13 +981,27 @@ export async function validateOrderAndGenerateBonuses(
     const buyer = allPartners.find((p) => p.id === order.partnerId);
     if (buyer) {
       let nextTier: PackageTier = buyer.packageTier;
+      let upgradeWindowBlocked = false;
       const tierOrder: Record<PackageTier, number> = { base: 1, emprendedor: 2, elite: 3 };
+      const upgradeStatus = getUpgradeToPremiumStatus(buyer.packageTier, buyer.joinedAt);
       for (const item of order.items) {
         if (item.isPackage && item.packageTier !== 'none') {
+          if (item.packageTier === 'elite' && buyer.packageTier !== 'elite' && !upgradeStatus.isWithinWindow) {
+            upgradeWindowBlocked = true;
+            continue;
+          }
           if (tierOrder[item.packageTier] > tierOrder[nextTier]) {
             nextTier = item.packageTier;
           }
         }
+      }
+      if (upgradeWindowBlocked) {
+        await logAudit(
+          'ORDER_UPGRADE_WINDOW_EXPIRED',
+          'orders',
+          order.id,
+          `El socio ${buyer.fullName} superó el plazo de 6 meses para ascender a Emprendedor Premium en el pedido ${order.orderNumber}.`
+        );
       }
       const newPv = buyer.personalPv + order.totalPv;
       const newCv = buyer.personalCv + order.totalCv;
@@ -979,7 +1054,8 @@ export async function validateOrderAndGenerateBonuses(
           if (!currentSponsorId) break;
           const sponsor = allPartners.find((p) => p.id === currentSponsorId);
           if (!sponsor) break;
-          if (sponsor.status === 'activo') {
+          const sponsorPkg = AFFILIATION_PACKAGES[sponsor.packageTier];
+          if (sponsor.status === 'activo' && sponsorPkg.allowsBonuses) {
             const amountBs = Math.round(order.surchargeBs * r.shareOfPool * 100) / 100;
             const cid = makeId('com');
             await setDoc(doc(db, 'commissions', cid), {
@@ -1002,7 +1078,7 @@ export async function validateOrderAndGenerateBonuses(
           currentSponsorId = sponsor.sponsorId;
         }
       } else if (order.totalCv > 0) {
-        // Bono 3: Unilevel Residual 20% Fijo (nivel 1 sponsor if Emprendedor or Élite)
+        // Bono 3: Unilevel Residual 20% Fijo (nivel 1 sponsor if Emprendedor or Emprendedor Premium)
         let currentSponsorId = buyer.sponsorId;
         let lvl = 1;
         while (currentSponsorId && lvl <= 5) {
@@ -1058,13 +1134,16 @@ export async function runMonthlyCompensationCycle(
   let totalBs = 0;
 
   try {
-    const eliteActives = partners.filter(
-      (p) => p.status === 'activo' && p.packageTier === 'elite' && p.personalPv >= config.minMonthlyPv
+    const qualifiedActives = partners.filter(
+      (p) =>
+        p.status === 'activo' &&
+        AFFILIATION_PACKAGES[p.packageTier].allowsBinaryAndPrizes &&
+        p.personalPv >= config.minMonthlyPv
     );
 
     const binaryTotalsByPartner: Record<string, number> = {};
 
-    for (const p of eliteActives) {
+    for (const p of qualifiedActives) {
       const minorCv = Math.min(p.leftBranchCv, p.rightBranchCv);
       const majorCv = Math.max(p.leftBranchCv, p.rightBranchCv);
       if (minorCv <= 0) continue;
@@ -1098,7 +1177,11 @@ export async function runMonthlyCompensationCycle(
         generatedCount++;
         totalBs += binBs;
 
-        if (p.firstWeekPurchase && p.personalPv >= rank.progressiveWeek1Pv) {
+        if (
+          AFFILIATION_PACKAGES[p.packageTier].allowsProgressiveBinary &&
+          p.firstWeekPurchase &&
+          p.personalPv >= rank.progressiveWeek1Pv
+        ) {
           const progBs = Math.round(minorCv * 0.05 * config.cvToBsRate * 100) / 100;
           const pid = makeId('com');
           await setDoc(doc(db, 'commissions', pid), {
@@ -1124,7 +1207,7 @@ export async function runMonthlyCompensationCycle(
     }
 
     // Bono 6: Matching 50% Nivel 1 on directs' binary earnings
-    for (const p of eliteActives) {
+    for (const p of qualifiedActives) {
       const directsBinary = partners
         .filter((d) => d.sponsorId === p.id)
         .reduce((sum, d) => sum + (binaryTotalsByPartner[d.id] ?? 0), 0);
@@ -1275,25 +1358,42 @@ export async function compressProductImage(file: File): Promise<string> {
       const img = new Image();
       img.onerror = () => reject(new Error('El archivo seleccionado no es una imagen válida.'));
       img.onload = () => {
-        const maxDim = 480;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const w = Math.max(1, Math.round(img.width * scale));
-        const h = Math.max(1, Math.round(img.height * scale));
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('No se pudo procesar la imagen.'));
-          return;
+        const targetDims = [1200, 960, 760];
+        const qualities = [0.92, 0.86, 0.78, 0.68];
+        const maxLength = 620000;
+
+        for (const maxDim of targetDims) {
+          const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            reject(new Error('No se pudo procesar la imagen.'));
+            return;
+          }
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(img, 0, 0, w, h);
+
+          for (const q of qualities) {
+            const webpUrl = canvas.toDataURL('image/webp', q);
+            if (webpUrl.startsWith('data:image/webp') && webpUrl.length <= maxLength) {
+              resolve(webpUrl);
+              return;
+            }
+            const jpegUrl = canvas.toDataURL('image/jpeg', q);
+            if (jpegUrl.length <= maxLength) {
+              resolve(jpegUrl);
+              return;
+            }
+          }
         }
-        ctx.drawImage(img, 0, 0, w, h);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-        if (dataUrl.length > 140000) {
-          resolve(canvas.toDataURL('image/jpeg', 0.5));
-        } else {
-          resolve(dataUrl);
-        }
+        reject(new Error('La imagen es demasiado pesada incluso tras optimizarla. Prueba con otro archivo JPG/PNG.'));
       };
       img.src = String(reader.result);
     };

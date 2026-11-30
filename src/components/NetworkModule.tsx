@@ -1138,9 +1138,9 @@ export const NetworkModule: React.FC<NetworkModuleProps> = ({
                     onChange={(e) => setRecruitForm({ ...recruitForm, packageTier: e.target.value as PackageTier })}
                     className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
                   >
-                    <option value="base">Distribuidor Base (975 Bs)</option>
-                    <option value="emprendedor">Emprendedor (1.950 Bs)</option>
-                    <option value="elite">Emprendedor Élite (3.900 Bs)</option>
+                    <option value="base">Paquete Distribuidor (975 Bs · 75 PV · 56.25 CV)</option>
+                    <option value="emprendedor">Emprendedor (1.950 Bs · 150 PV · 112.5 CV)</option>
+                    <option value="elite">Emprendedor Premium (3.900 Bs · 300 PV · 225 CV)</option>
                   </select>
                 </div>
                 <div>

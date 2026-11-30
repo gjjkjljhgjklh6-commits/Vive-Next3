@@ -22,7 +22,14 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
-import { AFFILIATION_PACKAGES, BONUS_LABELS, RANK_LADDER, RANK_MAP } from '../data/compensationPlan';
+import {
+  AFFILIATION_PACKAGES,
+  BONUS_LABELS,
+  CV_TO_BS_DEFAULT,
+  OFFICIAL_QR_PAYMENT,
+  RANK_LADDER,
+  RANK_MAP,
+} from '../data/compensationPlan';
 import {
   adminAssignAffiliatePin,
   adminCreateManualCommission,
@@ -92,12 +99,6 @@ interface AdminModuleProps {
   };
 }
 
-const STUDIO_IMAGES = [
-  { label: 'Elixir Botánico', url: '/src/assets/images/product_elixir_vital_1794920091552.jpg' },
-  { label: 'Colágeno Next', url: '/src/assets/images/product_colageno_next_1794920093968.jpg' },
-  { label: 'Matcha Energía', url: '/src/assets/images/product_energia_matcha_1794920092488.jpg' },
-  { label: 'Omega-3 Pure', url: '/src/assets/images/product_omega_pure_1794920093366.jpg' },
-];
 
 export const AdminModule: React.FC<AdminModuleProps> = ({
   activeSection,
@@ -136,7 +137,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     isPackage: false,
     packageTier: 'none' as 'none' | PackageTier,
     description: '',
-    imageUrl: STUDIO_IMAGES[0].url,
+    imageUrl: '',
   });
 
   // Partner detailed edit modal
@@ -192,9 +193,14 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     description: 'Bono administrativo acreditado por Dirección Vive Next',
   });
 
+  // Order Payment Verification Modal
+  const [inspectOrder, setInspectOrder] = useState<Order | null>(null);
+  const [verifyBankDeposit, setVerifyBankDeposit] = useState(false);
+  const [verifyNoDuplicate, setVerifyNoDuplicate] = useState(false);
+
   // Plan Config Form
   const [cfgForm, setCfgForm] = useState({
-    cvToBsRate: planConfig?.cvToBsRate ?? 5,
+    cvToBsRate: planConfig?.cvToBsRate ?? CV_TO_BS_DEFAULT,
     minMonthlyPv: planConfig?.minMonthlyPv ?? 75,
     maxPayoutRatioPercent: planConfig?.maxPayoutRatioPercent ?? 48,
     binaryEquilibriumPercent: planConfig?.binaryEquilibriumPercent ?? 30,
@@ -252,7 +258,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
       isPackage: false,
       packageTier: 'none',
       description: '',
-      imageUrl: STUDIO_IMAGES[0].url,
+      imageUrl: '',
     });
   };
 
@@ -272,6 +278,10 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     e.preventDefault();
     if (prodForm.name.trim().length < 2) {
       setErrorBanner('Ingresa un nombre válido para el producto.');
+      return;
+    }
+    if (!prodForm.imageUrl.trim()) {
+      setErrorBanner('Sube una foto del producto o pega una URL de imagen.');
       return;
     }
     setErrorBanner('');
@@ -380,7 +390,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
     setBusyId(order.id);
     setBanner('');
     try {
-      await validateOrderAndGenerateBonuses(order, decision, partners, planConfig?.cvToBsRate ?? 5);
+      await validateOrderAndGenerateBonuses(order, decision, partners, planConfig?.cvToBsRate ?? CV_TO_BS_DEFAULT);
       setBanner(
         decision === 'validado'
           ? `Pedido ${order.orderNumber} validado. Se actualizaron volúmenes PV/CV y se acreditaron bonos.`
@@ -609,40 +619,61 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
           {/* Image preview + uploader */}
           <div className="lg:col-span-3 space-y-2.5">
-            <div className="aspect-[4/3] bg-white border border-slate-200 rounded-lg overflow-hidden">
-              <img
-                src={prodForm.imageUrl}
-                alt="Vista previa del producto"
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
+            <div className="aspect-[4/3] bg-white border border-slate-200 rounded-lg overflow-hidden flex items-center justify-center p-1.5">
+              {prodForm.imageUrl ? (
+                <img
+                  src={prodForm.imageUrl}
+                  alt="Vista previa del producto"
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-contain rounded"
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center text-center text-slate-400 px-4 gap-1.5">
+                  <ImagePlus className="w-6 h-6 text-slate-300" />
+                  <span className="text-[11px]">Vista previa de la foto del producto</span>
+                </div>
+              )}
             </div>
-            <label className="w-full flex items-center justify-center gap-2 px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 cursor-pointer">
-              <ImagePlus className="w-3.5 h-3.5 text-[#8B1E24]" />
-              <span>Subir foto del producto</span>
+            <label
+              onDragOver={(e) => e.preventDefault()}
+              onDrop={async (e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (!file) return;
+                setErrorBanner('');
+                try {
+                  const compressed = await compressProductImage(file);
+                  setProdForm((prev) => ({ ...prev, imageUrl: compressed }));
+                } catch (err) {
+                  setErrorBanner(err instanceof Error ? err.message : 'No se pudo cargar la imagen.');
+                }
+              }}
+              className="w-full flex flex-col items-center justify-center gap-1 px-3 py-2.5 bg-white border border-dashed border-slate-300 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-100 hover:border-[#8B1E24] cursor-pointer text-center"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <ImagePlus className="w-3.5 h-3.5 text-[#8B1E24]" />
+                <span>Subir o arrastrar foto HD</span>
+              </span>
+              <span className="text-[10px] font-normal text-slate-500">
+                JPG, PNG o WebP · Alta nitidez hasta 1200 px
+              </span>
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/*"
                 onChange={handleImageUpload}
                 className="hidden"
               />
             </label>
-            <div className="grid grid-cols-2 gap-1.5">
-              {STUDIO_IMAGES.map((img) => (
-                <button
-                  key={img.url}
-                  type="button"
-                  onClick={() => setProdForm((prev) => ({ ...prev, imageUrl: img.url }))}
-                  className={`px-2 py-1 text-[11px] border rounded truncate cursor-pointer ${
-                    prodForm.imageUrl === img.url
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200 hover:text-slate-900'
-                  }`}
-                >
-                  {img.label}
-                </button>
-              ))}
-            </div>
+            <input
+              type="url"
+              value={prodForm.imageUrl.startsWith('data:') ? '' : prodForm.imageUrl}
+              onChange={(e) => {
+                const val = e.target.value.trim();
+                if (val) setProdForm((prev) => ({ ...prev, imageUrl: val }));
+              }}
+              placeholder="O pegar URL HTTPS de imagen..."
+              className="w-full px-2.5 py-1.5 text-[11px] border border-slate-200 rounded-lg bg-white text-slate-700"
+            />
           </div>
 
           {/* Fields */}
@@ -714,6 +745,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                 <input
                   type="number"
                   min={0}
+                  step="any"
                   required
                   value={prodForm.pv}
                   onChange={(e) => setProdForm({ ...prodForm, pv: Number(e.target.value) })}
@@ -725,6 +757,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                 <input
                   type="number"
                   min={0}
+                  step="any"
                   required
                   value={prodForm.cv}
                   onChange={(e) => setProdForm({ ...prodForm, cv: Number(e.target.value) })}
@@ -807,7 +840,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                         src={p.imageUrl}
                         alt={p.name}
                         referrerPolicy="no-referrer"
-                        className="w-9 h-9 rounded object-cover border border-slate-200 shrink-0"
+                        className="w-10 h-10 rounded object-contain bg-white p-0.5 border border-slate-200 shrink-0"
                       />
                       <div>
                         <div className="font-semibold text-slate-900">{p.name}</div>
@@ -1020,10 +1053,18 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                 <tbody className="divide-y divide-slate-100 text-xs">
                   {orders.map((o) => (
                     <tr key={o.id} className="hover:bg-slate-50">
-                      <td className="py-2.5 px-3 font-mono-num font-semibold text-slate-900">{o.orderNumber}</td>
+                      <td className="py-2.5 px-3 font-mono-num font-semibold text-slate-900">
+                        <div>{o.orderNumber}</div>
+                        {o.verificationCode && (
+                          <div className="text-[10px] font-normal text-slate-400">{o.verificationCode}</div>
+                        )}
+                      </td>
                       <td className="py-2.5 px-3 text-slate-800">{o.partnerName}</td>
                       <td className="py-2.5 px-3 text-slate-600">
                         <span className="uppercase font-medium">{o.paymentMethod}</span> · {o.paymentReference}
+                        {o.receiptImageUrl && (
+                          <span className="ml-1.5 text-[10px] font-semibold text-[#15803D]">· Captura</span>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 text-right font-mono-num">
                         {o.totalPv} PV / {o.totalCv} CV
@@ -1046,25 +1087,26 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                       </td>
                       <td className="py-2.5 px-3 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInspectOrder(o);
+                              setVerifyBankDeposit(false);
+                              setVerifyNoDuplicate(false);
+                            }}
+                            className="px-2.5 py-1 bg-slate-900 text-white rounded font-medium hover:bg-[#8B1E24] cursor-pointer"
+                          >
+                            {o.paymentStatus === 'pendiente' ? 'Verificar' : 'Ver Pago'}
+                          </button>
                           {o.paymentStatus === 'pendiente' && (
-                            <>
-                              <button
-                                type="button"
-                                disabled={busyId === o.id}
-                                onClick={() => handleOrderDecision(o, 'validado')}
-                                className="px-2.5 py-1 bg-[#15803D] text-white rounded font-medium hover:bg-emerald-800 cursor-pointer"
-                              >
-                                Validar
-                              </button>
-                              <button
-                                type="button"
-                                disabled={busyId === o.id}
-                                onClick={() => handleOrderDecision(o, 'rechazado')}
-                                className="px-2.5 py-1 bg-slate-200 text-slate-800 rounded font-medium hover:bg-slate-300 cursor-pointer"
-                              >
-                                Rechazar
-                              </button>
-                            </>
+                            <button
+                              type="button"
+                              disabled={busyId === o.id}
+                              onClick={() => handleOrderDecision(o, 'rechazado')}
+                              className="px-2.5 py-1 bg-slate-200 text-slate-800 rounded font-medium hover:bg-slate-300 cursor-pointer"
+                            >
+                              Rechazar
+                            </button>
                           )}
                           <button
                             type="button"
@@ -1248,7 +1290,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                     {commissions.map((c) => (
                       <tr key={c.id} className="hover:bg-slate-50">
                         <td className="py-2.5 px-3 font-medium text-slate-900">{c.partnerName}</td>
-                        <td className="py-2.5 px-3 text-slate-700">{BONUS_LABELS[c.bonusType]}</td>
+                        <td className="py-2.5 px-3 text-slate-700">{BONUS_LABELS[c.bonusType] || c.bonusType}</td>
                         <td className="py-2.5 px-3 text-slate-500 max-w-xs truncate">{c.description}</td>
                         <td className="py-2.5 px-3 text-right font-mono-num font-semibold text-slate-900">
                           {c.amountBs.toLocaleString('es-BO', { minimumFractionDigits: 2 })} Bs
@@ -1755,6 +1797,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                     <input
                       type="number"
                       min={0}
+                      step="any"
                       value={newPartnerForm.personalPv}
                       onChange={(e) => setNewPartnerForm({ ...newPartnerForm, personalPv: Number(e.target.value) })}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white font-mono-num"
@@ -1765,6 +1808,7 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
                     <input
                       type="number"
                       min={0}
+                      step="any"
                       value={newPartnerForm.personalCv}
                       onChange={(e) => setNewPartnerForm({ ...newPartnerForm, personalCv: Number(e.target.value) })}
                       className="w-full px-3 py-2 border border-slate-200 rounded-lg bg-white font-mono-num"
@@ -2318,6 +2362,178 @@ export const AdminModule: React.FC<AdminModuleProps> = ({
           </div>
         </div>
       )}
+
+      {/* Modal Verificación de Pago y Comprobante QR */}
+      {inspectOrder && (() => {
+        const refUpper = inspectOrder.paymentReference.trim().toUpperCase();
+        const duplicateMatches = orders.filter(
+          (other) =>
+            other.id !== inspectOrder.id &&
+            other.paymentStatus !== 'rechazado' &&
+            other.paymentReference.trim().toUpperCase() === refUpper
+        );
+        const amountMismatch =
+          typeof inspectOrder.paidAmountBs === 'number' &&
+          Math.abs(inspectOrder.paidAmountBs - inspectOrder.totalBs) > 0.01;
+        return (
+          <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+            <div className="bg-white border border-slate-200 rounded-xl max-w-lg w-full p-6 space-y-4 my-8">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-[#8B1E24]" />
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">
+                      Verificación de Pago · {inspectOrder.orderNumber}
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      Socio: {inspectOrder.partnerName} · Código {inspectOrder.verificationCode || 'N/A'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setInspectOrder(null)}
+                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Cuenta Destino Oficial:</span>
+                  <strong className="text-slate-900">
+                    {OFFICIAL_QR_PAYMENT.bankName} · {OFFICIAL_QR_PAYMENT.accountNumber}
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Titular Verificado:</span>
+                  <strong className="text-slate-900">{OFFICIAL_QR_PAYMENT.accountHolder}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Método / Nº Comprobante:</span>
+                  <strong className="font-mono-num text-slate-900">
+                    {inspectOrder.paymentMethod.toUpperCase()} · {inspectOrder.paymentReference}
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Total Pedido vs Reportado:</span>
+                  <strong className={`font-mono-num ${amountMismatch ? 'text-red-600' : 'text-[#15803D]'}`}>
+                    {inspectOrder.totalBs.toLocaleString('es-BO', { minimumFractionDigits: 2 })} Bs /{' '}
+                    {(inspectOrder.paidAmountBs ?? inspectOrder.totalBs).toLocaleString('es-BO', {
+                      minimumFractionDigits: 2,
+                    })}{' '}
+                    Bs
+                  </strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">Nota del Socio:</span>
+                  <span className="text-slate-700 text-right max-w-[260px]">{inspectOrder.receiptNote}</span>
+                </div>
+              </div>
+
+              {duplicateMatches.length > 0 && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Alerta de seguridad: El comprobante <strong>{inspectOrder.paymentReference}</strong> también aparece
+                    en {duplicateMatches.map((d) => d.orderNumber).join(', ')}. Verifica antes de aprobar.
+                  </span>
+                </div>
+              )}
+
+              {amountMismatch && (
+                <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs text-red-800 flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>El monto reportado no coincide exactamente con el total del pedido.</span>
+                </div>
+              )}
+
+              {inspectOrder.receiptImageUrl ? (
+                <div className="space-y-1.5">
+                  <div className="text-xs font-medium text-slate-700">Captura Adjunta del Comprobante:</div>
+                  <img
+                    src={inspectOrder.receiptImageUrl}
+                    alt="Comprobante subido por el socio"
+                    className="w-full max-h-64 object-contain rounded-lg border border-slate-200 bg-slate-50"
+                  />
+                </div>
+              ) : (
+                <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-800">
+                  El socio no adjuntó captura fotográfica; valida el abono directamente en tu app de{' '}
+                  <strong>{OFFICIAL_QR_PAYMENT.bankName}</strong> usando la referencia{' '}
+                  <strong className="font-mono-num">{inspectOrder.paymentReference}</strong>.
+                </div>
+              )}
+
+              {inspectOrder.paymentStatus === 'pendiente' && (
+                <div className="space-y-2 pt-2 border-t border-slate-100 text-xs text-slate-700">
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={verifyBankDeposit}
+                      onChange={(e) => setVerifyBankDeposit(e.target.checked)}
+                      className="mt-0.5 accent-[#15803D]"
+                    />
+                    <span>
+                      Confirmé el abono exacto de{' '}
+                      <strong className="font-mono-num">{inspectOrder.totalBs.toLocaleString('es-BO')} Bs</strong> en{' '}
+                      {OFFICIAL_QR_PAYMENT.bankName} ({OFFICIAL_QR_PAYMENT.accountNumber}).
+                    </span>
+                  </label>
+                  <label className="flex items-start gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={verifyNoDuplicate}
+                      onChange={(e) => setVerifyNoDuplicate(e.target.checked)}
+                      className="mt-0.5 accent-[#15803D]"
+                    />
+                    <span>Verifiqué que el comprobante no está duplicado ni adulterado.</span>
+                  </label>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setInspectOrder(null)}
+                  className="px-3.5 py-2 text-xs font-medium text-slate-600 border border-slate-200 rounded-lg cursor-pointer"
+                >
+                  Cerrar
+                </button>
+                {inspectOrder.paymentStatus === 'pendiente' && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busyId === inspectOrder.id}
+                      onClick={async () => {
+                        const target = inspectOrder;
+                        setInspectOrder(null);
+                        await handleOrderDecision(target, 'rechazado');
+                      }}
+                      className="px-3.5 py-2 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 rounded-lg hover:bg-red-100 cursor-pointer"
+                    >
+                      Rechazar Pago
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busyId === inspectOrder.id || !verifyBankDeposit || !verifyNoDuplicate}
+                      onClick={async () => {
+                        const target = inspectOrder;
+                        setInspectOrder(null);
+                        await handleOrderDecision(target, 'validado');
+                      }}
+                      className="px-3.5 py-2 text-xs font-semibold text-white bg-[#15803D] rounded-lg hover:bg-emerald-800 disabled:opacity-45 cursor-pointer"
+                    >
+                      Aprobar y Acreditar PV/CV
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

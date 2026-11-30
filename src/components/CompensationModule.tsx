@@ -2,10 +2,12 @@ import React, { useMemo, useState } from 'react';
 import { Award, Calculator, Shield, Sparkles } from 'lucide-react';
 import {
   AFFILIATION_PACKAGES,
+  CV_TO_BS_DEFAULT,
   RANK_LADDER,
   RANK_MAP,
   SOLID_GROWTH_GUARANTEES,
   calculateCompensationSimulation,
+  getUpgradeToPremiumStatus,
 } from '../data/compensationPlan';
 import type { PackageTier, Partner, PlanConfig, RankId } from '../types/vivenext';
 
@@ -18,7 +20,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
   currentPartner,
   planConfig,
 }) => {
-  const cvRate = planConfig?.cvToBsRate ?? 5;
+  const cvRate = planConfig?.cvToBsRate ?? CV_TO_BS_DEFAULT;
 
   const [simPackage, setSimPackage] = useState<PackageTier>(currentPartner.packageTier);
   const [simRank, setSimRank] = useState<RankId>(currentPartner.rankId);
@@ -76,6 +78,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
   const teamCvProgress = nextRankObj
     ? Math.min(100, Math.round((currentPartner.teamCv / nextRankObj.requiredTeamCv) * 100))
     : 100;
+  const upgradeStatus = getUpgradeToPremiumStatus(currentPartner.packageTier, currentPartner.joinedAt);
 
   return (
     <div className="space-y-6">
@@ -84,7 +87,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
           <h1 className="text-2xl font-bold text-slate-900">Rangos y Plan de Compensación</h1>
           <p className="text-sm text-slate-500">
             Escalera oficial Vive Next 2026 · Tasa fija{' '}
-            <span className="font-mono-num font-semibold text-slate-800">1 CV = {cvRate} Bs</span> · 9 fuentes de ingreso.
+            <span className="font-mono-num font-semibold text-slate-800">1 CV = {cvRate} Bs</span> · 8 fuentes de ingreso.
           </p>
         </div>
         <div className="text-xs text-slate-600 bg-white border border-slate-200 rounded-lg px-4 py-2">
@@ -128,6 +131,25 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
             style={{ width: `${teamCvProgress}%` }}
           />
         </div>
+        {upgradeStatus.requiresUpgrade && (
+          <div className="mt-4 pt-3 border-t border-slate-100 text-xs text-slate-600">
+            <strong className="text-slate-900">Ventana de Ascenso (6 meses):</strong>{' '}
+            {upgradeStatus.isWithinWindow ? (
+              <>
+                Tu paquete <strong>{AFFILIATION_PACKAGES[currentPartner.packageTier].name}</strong> tiene plazo
+                {upgradeStatus.deadlineDate
+                  ? ` hasta el ${upgradeStatus.deadlineDate.toLocaleDateString('es-BO')} (${upgradeStatus.daysRemaining} días restantes)`
+                  : ' de 6 meses'}{' '}
+                para ascender a <strong>Emprendedor Premium (300 PV)</strong>.
+              </>
+            ) : (
+              <>
+                El plazo de 6 meses para ascender a Emprendedor Premium
+                {upgradeStatus.deadlineDate ? ` venció el ${upgradeStatus.deadlineDate.toLocaleDateString('es-BO')}.` : ' ha vencido.'}
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Calculadora & Simulador Interactivo */}
@@ -136,7 +158,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
           <div className="flex items-center gap-2">
             <Calculator className="w-5 h-5 text-[#8B1E24]" />
             <h2 className="text-base font-semibold text-slate-900">
-              Calculadora de Bonos e Ingresos (Plan 1 al 9)
+              Calculadora de Bonos e Ingresos
             </h2>
           </div>
 
@@ -148,9 +170,9 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
                 onChange={(e) => setSimPackage(e.target.value as PackageTier)}
                 className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white"
               >
-                <option value="base">Distribuidor Base (Solo B1 y B2)</option>
-                <option value="emprendedor">Emprendedor (B1, B2 y Unilevel)</option>
-                <option value="elite">Emprendedor Élite (Bonos 1 al 9)</option>
+                <option value="base">Paquete Distribuidor (975 Bs · 75 PV · 56.25 CV · Sin bonos)</option>
+                <option value="emprendedor">Emprendedor (1.950 Bs · 150 PV · 112.5 CV · Sin Binario Progresivo 5%)</option>
+                <option value="elite">Emprendedor Premium (3.900 Bs · 300 PV · 225 CV · Todos los bonos)</option>
               </select>
             </div>
             <div>
@@ -183,7 +205,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Afiliados Élite Directos N1 (750 Bs c/u)
+                Afiliados Premium Directos N1 (750 Bs c/u)
               </label>
               <input
                 type="number"
@@ -195,7 +217,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-700 mb-1">
-                Afiliados Élite N2 (90 Bs) / N3 (60 Bs)
+                Afiliados Premium N2 (90 Bs) / N3 (60 Bs)
               </label>
               <div className="grid grid-cols-2 gap-2">
                 <input
@@ -326,7 +348,6 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
               { label: `Bono 4 · Binario Híbrido (${RANK_MAP[simRank].binaryPercent}%)`, val: simResult.bono4BinaryBs },
               { label: 'Bono 5 · Binario Progresivo (+5% 1ª sem)', val: simResult.bono5ProgressiveBinaryBs },
               { label: 'Bono 6 · Matching Bonus (50% N1)', val: simResult.bono6MatchingBs },
-              { label: 'Bono 7 · Fondo de Liderazgo (4%)', val: simResult.bono7LeadershipBs },
               { label: 'Bono 8 · Piscinas Globales (2%)', val: simResult.bono8GlobalPoolBs },
             ].map((row) => (
               <div key={row.label} className="py-2 flex items-center justify-between">
@@ -355,7 +376,7 @@ export const CompensationModule: React.FC<CompensationModuleProps> = ({
       <div className="bg-white border border-slate-200 rounded-xl p-6">
         <div className="flex items-center gap-2 mb-4">
           <Sparkles className="w-4 h-4 text-[#8B1E24]" />
-          <h2 className="text-base font-semibold text-slate-900">Escalera de Rangos — Carrera del Emprendedor Élite</h2>
+          <h2 className="text-base font-semibold text-slate-900">Escalera de Rangos — Carrera Emprendedor y Premium</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">

@@ -167,7 +167,7 @@ service cloud.firestore {
         && data.cv is number && data.cv >= 0
         && data.stock is int && data.stock >= 0
         && data.active is bool
-        && data.imageUrl is string && data.imageUrl.size() <= 150000
+        && data.imageUrl is string && data.imageUrl.size() <= 700000
         && data.description is string && data.description.size() <= 500
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -186,6 +186,7 @@ service cloud.firestore {
           'sponsorId', 'isFirstPurchase', 'items', 'subtotalBs',
           'surchargeBs', 'totalBs', 'totalPv', 'totalCv', 'paymentMethod',
           'paymentReference', 'receiptNote', 'paymentStatus', 'validatedBy',
+          'paidAmountBs', 'receiptImageUrl', 'verificationCode',
           'pinProof', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -207,6 +208,9 @@ service cloud.firestore {
         && data.receiptNote is string && data.receiptNote.size() <= 300
         && data.paymentStatus in ['pendiente', 'validado', 'rechazado']
         && data.validatedBy is string && data.validatedBy.size() <= 128
+        && (!('paidAmountBs' in data) || (data.paidAmountBs is number && data.paidAmountBs >= 0))
+        && (!('receiptImageUrl' in data) || (data.receiptImageUrl is string && data.receiptImageUrl.size() <= 150000))
+        && (!('verificationCode' in data) || (data.verificationCode is string && data.verificationCode.size() <= 80))
         && (!('pinProof' in data) || (isValidId(data.pinProof) && data.pinProof.size() >= 16))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
@@ -231,7 +235,7 @@ service cloud.firestore {
         && data.bonusType in [
           'B1_VENTA_DIRECTA', 'B2_INICIO_RAPIDO', 'B3_UNILEVEL',
           'B4_BINARIO', 'B5_BINARIO_PROGRESIVO', 'B6_MATCHING',
-          'B7_LIDERAZGO', 'B8_PISCINA', 'B9_ESTILO_VIDA'
+          'B8_PISCINA', 'B9_ESTILO_VIDA'
         ]
         && data.level is int && data.level >= 0 && data.level <= 10
         && data.baseCv is number && data.baseCv >= 0

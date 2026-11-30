@@ -1,6 +1,16 @@
 import type { BonusType, PackageTier, RankId } from '../types/vivenext';
 
 export const CV_TO_BS_DEFAULT = 5;
+export const UPGRADE_TO_PREMIUM_MONTHS = 6;
+
+export const OFFICIAL_QR_PAYMENT = {
+  bankName: 'BANCO GANADERO',
+  accountHolder: 'VARGAS SAAVEDRA CRISTIAN',
+  accountNumber: 'CA 1311714534',
+  imageUrl: '/assets/aistudio/WhatsApp_Image_2026-11-29_at_10.47.59_AM__1__ca1e744a.jpeg',
+  expiresAtIso: '2028-11-26T23:59:59',
+  expiresLabel: '26 de noviembre, 2028',
+} as const;
 
 export interface PackageSpec {
   id: PackageTier;
@@ -15,26 +25,34 @@ export interface PackageSpec {
   fastStartL2Bs: number;
   fastStartL3Bs: number;
   accessSummary: string;
+  allowsBonuses: boolean;
+  allowsWholesaleOnFirstPurchase: boolean;
   allowsUnilevel: boolean;
   allowsBinaryAndPrizes: boolean;
+  allowsProgressiveBinary: boolean;
+  upgradeWindowMonths: number | null;
 }
 
 export const AFFILIATION_PACKAGES: Record<PackageTier, PackageSpec> = {
   base: {
     id: 'base',
-    name: 'Distribuidor Base',
+    name: 'Paquete Distribuidor',
     wholesaleBs: 750,
     surchargeBs: 225,
     firstPurchaseTotalBs: 975,
     pv: 75,
-    cv: 60,
+    cv: 56.25,
     fastStartPoolBs: 225,
     fastStartL1Bs: 187.5,
     fastStartL2Bs: 22.5,
     fastStartL3Bs: 15,
-    accessSummary: 'Venta Directa (50%) + Inicio Rápido (30%) · Sin Red Residual ni Binario',
+    accessSummary: 'Precio mayorista desde la 2ª compra · Sin bonos · Plazo de 6 meses para subir a Emprendedor Premium',
+    allowsBonuses: false,
+    allowsWholesaleOnFirstPurchase: false,
     allowsUnilevel: false,
     allowsBinaryAndPrizes: false,
+    allowsProgressiveBinary: false,
+    upgradeWindowMonths: 6,
   },
   emprendedor: {
     id: 'emprendedor',
@@ -43,30 +61,38 @@ export const AFFILIATION_PACKAGES: Record<PackageTier, PackageSpec> = {
     surchargeBs: 450,
     firstPurchaseTotalBs: 1950,
     pv: 150,
-    cv: 120,
+    cv: 112.5,
     fastStartPoolBs: 450,
     fastStartL1Bs: 375,
     fastStartL2Bs: 45,
     fastStartL3Bs: 30,
-    accessSummary: 'Ventas + Inicio Rápido + Unilevel Residual (20%) · Sin Binario ni Premios',
+    accessSummary: 'Todos los bonos, beneficios y premios (excepto Bono 5 Binario Progresivo +5%) · 6 meses para subir a Emprendedor Premium',
+    allowsBonuses: true,
+    allowsWholesaleOnFirstPurchase: true,
     allowsUnilevel: true,
-    allowsBinaryAndPrizes: false,
+    allowsBinaryAndPrizes: true,
+    allowsProgressiveBinary: false,
+    upgradeWindowMonths: 6,
   },
   elite: {
     id: 'elite',
-    name: 'Emprendedor Élite',
+    name: 'Emprendedor Premium',
     wholesaleBs: 3000,
     surchargeBs: 900,
     firstPurchaseTotalBs: 3900,
     pv: 300,
-    cv: 240,
+    cv: 225,
     fastStartPoolBs: 900,
     fastStartL1Bs: 750,
     fastStartL2Bs: 90,
     fastStartL3Bs: 60,
-    accessSummary: 'Todos los Bonos (1 al 9) · Red Completa + Rangos + Binario + Premios',
+    accessSummary: 'Todos los bonos del plan (incluido Bono 5 Binario Progresivo +5%) · Red + Rangos + Premios',
+    allowsBonuses: true,
+    allowsWholesaleOnFirstPurchase: true,
     allowsUnilevel: true,
     allowsBinaryAndPrizes: true,
+    allowsProgressiveBinary: true,
+    upgradeWindowMonths: null,
   },
 };
 
@@ -85,7 +111,6 @@ export interface RankSpec {
   progressiveWeek1Cv: number;
   protectorCapBs: number | null;
   matchingUnlockLevels: number[];
-  leadershipPoolEligible: boolean;
   globalPool: 'none' | 'A' | 'B';
   associatedBenefits: string;
 }
@@ -106,7 +131,6 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 120,
     protectorCapBs: 5000,
     matchingUnlockLevels: [1],
-    leadershipPoolEligible: false,
     globalPool: 'none',
     associatedBenefits: 'Unilevel 20% + Binario 10% + Matching Nivel 1 (50%)',
   },
@@ -125,7 +149,6 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 120,
     protectorCapBs: 15000,
     matchingUnlockLevels: [1, 2],
-    leadershipPoolEligible: false,
     globalPool: 'none',
     associatedBenefits: 'Viaje Nacional (meta) + Binario 11% + Matching N1–N2',
   },
@@ -144,9 +167,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 120,
     protectorCapBs: 30000,
     matchingUnlockLevels: [1, 2, 3],
-    leadershipPoolEligible: true,
     globalPool: 'none',
-    associatedBenefits: 'Viaje Nacional e Internacional + Fondo Liderazgo 4% + Binario 12%',
+    associatedBenefits: 'Viaje Nacional e Internacional + Binario 12% + Matching N1–N3',
   },
   {
     id: 'oro',
@@ -163,9 +185,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 240,
     protectorCapBs: 60000,
     matchingUnlockLevels: [1, 2, 3, 4],
-    leadershipPoolEligible: true,
     globalPool: 'none',
-    associatedBenefits: 'Celular 2.500 Bs (3m) + Viajes + Fondo Liderazgo + Binario 13%',
+    associatedBenefits: 'Celular 2.500 Bs (3m) + Viajes + Binario 13% + Matching N1–N4',
   },
   {
     id: 'platino',
@@ -182,9 +203,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 240,
     protectorCapBs: 80000,
     matchingUnlockLevels: [1, 2, 3, 4, 5],
-    leadershipPoolEligible: true,
     globalPool: 'none',
-    associatedBenefits: 'Celular + Viajes + Fondo Liderazgo + Binario 14% + Matching N5',
+    associatedBenefits: 'Celular + Viajes + Binario 14% + Matching N5',
   },
   {
     id: 'rubi',
@@ -201,9 +221,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 320,
     protectorCapBs: 120000,
     matchingUnlockLevels: [1, 2, 3, 4, 5],
-    leadershipPoolEligible: true,
     globalPool: 'none',
-    associatedBenefits: 'Bono Auto 200.000 Bs (anual) + Fondo Liderazgo + Binario 15%',
+    associatedBenefits: 'Bono Auto 200.000 Bs (anual) + Binario 15% + Matching N5',
   },
   {
     id: 'diamante',
@@ -220,7 +239,6 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 400,
     protectorCapBs: null,
     matchingUnlockLevels: [1, 2, 3, 4, 5, 6],
-    leadershipPoolEligible: true,
     globalPool: 'A',
     associatedBenefits: 'Sin Tope Protector + Piscina A (1%) + Auto + Viajes + Matching N6',
   },
@@ -239,9 +257,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 400,
     protectorCapBs: null,
     matchingUnlockLevels: [1, 2, 3, 4, 5, 6],
-    leadershipPoolEligible: true,
     globalPool: 'A',
-    associatedBenefits: 'Binario 17% + Piscina A (1%) + Auto + Viajes + Fondo Liderazgo',
+    associatedBenefits: 'Binario 17% + Piscina A (1%) + Auto + Viajes + Matching N6',
   },
   {
     id: 'triple_diamante',
@@ -258,9 +275,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 480,
     protectorCapBs: null,
     matchingUnlockLevels: [1, 2, 3, 4, 5, 6],
-    leadershipPoolEligible: true,
     globalPool: 'A',
-    associatedBenefits: 'Binario 18% + Piscina A (1%) + Auto + Viajes + Fondo Liderazgo',
+    associatedBenefits: 'Binario 18% + Piscina A (1%) + Auto + Viajes + Matching N6',
   },
   {
     id: 'diamante_corona',
@@ -277,7 +293,6 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 480,
     protectorCapBs: null,
     matchingUnlockLevels: [1, 2, 3, 4, 5, 6],
-    leadershipPoolEligible: true,
     globalPool: 'B',
     associatedBenefits: 'Bono Casa 400.000 Bs + Auto + Piscina B (1%) + Binario 19%',
   },
@@ -296,9 +311,8 @@ export const RANK_LADDER: RankSpec[] = [
     progressiveWeek1Cv: 480,
     protectorCapBs: null,
     matchingUnlockLevels: [1, 2, 3, 4, 5, 6],
-    leadershipPoolEligible: true,
     globalPool: 'B',
-    associatedBenefits: 'Máximo Rango Corporativo · Todos los Bonos del 1 al 9 al 100%',
+    associatedBenefits: 'Máximo Rango Corporativo · Todos los Bonos del Plan al 100%',
   },
 ];
 
@@ -317,7 +331,6 @@ export const BONUS_LABELS: Record<BonusType, string> = {
   B4_BINARIO: 'Bono 4 · Binario Híbrido',
   B5_BINARIO_PROGRESIVO: 'Bono 5 · Binario Progresivo (+5%)',
   B6_MATCHING: 'Bono 6 · Igualación / Matching (54%)',
-  B7_LIDERAZGO: 'Bono 7 · Fondo de Liderazgo (4%)',
   B8_PISCINA: 'Bono 8 · Piscinas Globales (2%)',
   B9_ESTILO_VIDA: 'Bono 9 · Estilo de Vida y Premios',
 };
@@ -392,7 +405,6 @@ export interface SimulationResult {
   bono4BinaryBs: number;
   bono5ProgressiveBinaryBs: number;
   bono6MatchingBs: number;
-  bono7LeadershipBs: number;
   bono8GlobalPoolBs: number;
   totalEstimatedBs: number;
   minorBranchCv: number;
@@ -408,23 +420,26 @@ export function calculateCompensationSimulation(input: SimulationInput): Simulat
   const pkg = AFFILIATION_PACKAGES[input.packageTier];
   const rank = RANK_MAP[input.rankId];
 
-  // Bono 1: Venta Directa (50% sobre precio mayorista en todos los paquetes)
-  const bono1DirectSalesBs = Math.round(input.personalWholesaleSalesBs * 0.5 * 100) / 100;
+  // Bono 1: Venta Directa (50% sobre precio mayorista — sin beneficio en Paquete Distribuidor)
+  const bono1DirectSalesBs = pkg.allowsBonuses
+    ? Math.round(input.personalWholesaleSalesBs * 0.5 * 100) / 100
+    : 0;
 
-  // Bono 2: Inicio Rápido (todos los paquetes, ejemplo base sobre ingresos Élite o Emprendedor)
-  const bono2FastStartBs =
-    input.newDirectRecruitsElite * 750 +
-    input.newLevel2RecruitsElite * 90 +
-    input.newLevel3RecruitsElite * 60;
+  // Bono 2: Inicio Rápido (solo Emprendedor y Emprendedor Premium)
+  const bono2FastStartBs = pkg.allowsBonuses
+    ? input.newDirectRecruitsElite * 750 +
+      input.newLevel2RecruitsElite * 90 +
+      input.newLevel3RecruitsElite * 60
+    : 0;
 
-  // Bono 3: Unilevel Residual 20% fijo (solo Emprendedor y Élite), tope CV por línea según rango
+  // Bono 3: Unilevel Residual 20% fijo (Emprendedor y Emprendedor Premium), tope CV por línea según rango
   let bono3UnilevelBs = 0;
   if (pkg.allowsUnilevel) {
     const capturableCvPerLine = Math.min(input.avgCvPerLine, rank.unilevelLineLimitCv);
     bono3UnilevelBs = input.unilevelDirectLines * capturableCvPerLine * 0.2 * rate;
   }
 
-  // Bono 4: Binario Híbrido (exclusivo Emprendedor Élite)
+  // Bono 4: Binario Híbrido (habilitado para Emprendedor 150 PV y Emprendedor Premium 300 PV)
   const minorBranchCv = Math.min(input.leftBranchCv, input.rightBranchCv);
   const majorBranchCv = Math.max(input.leftBranchCv, input.rightBranchCv);
   const binaryEquilibriumRatio = majorBranchCv > 0 ? (minorBranchCv / majorBranchCv) * 100 : 100;
@@ -438,21 +453,15 @@ export function calculateCompensationSimulation(input: SimulationInput): Simulat
     const rawBinary = minorBranchCv * (rank.binaryPercent / 100) * rate;
     bono4BinaryBs = Math.min(rawBinary, rank.binaryMonthlyCapBs);
 
-    // Bono 5: Binario Progresivo (+5% extra en 1a semana si cumple PV requerido)
-    if (input.boughtInFirstWeek && input.personalWeek1Pv >= rank.progressiveWeek1Pv) {
+    // Bono 5: Binario Progresivo (+5% extra en 1a semana solo Emprendedor Premium)
+    if (pkg.allowsProgressiveBinary && input.boughtInFirstWeek && input.personalWeek1Pv >= rank.progressiveWeek1Pv) {
       progressiveUnlocked = true;
       bono5ProgressiveBinaryBs = minorBranchCv * 0.05 * rate;
     }
   }
 
-  // Bono 6: Matching Bonus (50% nivel 1 para Consultor Élite+, exclusivo Élite)
+  // Bono 6: Matching Bonus (50% nivel 1 para Consultor Élite+, Emprendedor y Emprendedor Premium)
   const bono6MatchingBs = pkg.allowsBinaryAndPrizes ? input.directsBinaryTotalBs * 0.5 : 0;
-
-  // Bono 7: Fondo Liderazgo (4% del CV global prorrateado, estimado referencial desde Plata)
-  const bono7LeadershipBs =
-    pkg.allowsBinaryAndPrizes && rank.leadershipPoolEligible
-      ? Math.round(input.globalMonthlyCv * 0.04 * 0.02 * rate * 100) / 100
-      : 0;
 
   // Bono 8: Piscinas Globales (1% Piscina A o B, estimado referencial desde Diamante)
   const bono8GlobalPoolBs =
@@ -467,7 +476,6 @@ export function calculateCompensationSimulation(input: SimulationInput): Simulat
     bono4BinaryBs +
     bono5ProgressiveBinaryBs +
     bono6MatchingBs +
-    bono7LeadershipBs +
     bono8GlobalPoolBs;
 
   let protectorCapApplied = false;
@@ -483,7 +491,6 @@ export function calculateCompensationSimulation(input: SimulationInput): Simulat
     bono4BinaryBs,
     bono5ProgressiveBinaryBs,
     bono6MatchingBs,
-    bono7LeadershipBs,
     bono8GlobalPoolBs,
     totalEstimatedBs: Math.round(totalEstimatedBs * 100) / 100,
     minorBranchCv,
@@ -505,4 +512,63 @@ export function determineQualifiedRank(personalPv: number, teamCv: number, curre
   const currentOrder = RANK_MAP[currentRank]?.order ?? 1;
   const newOrder = RANK_MAP[qualified]?.order ?? 1;
   return newOrder > currentOrder ? qualified : currentRank;
+}
+
+export interface UpgradeWindowStatus {
+  requiresUpgrade: boolean;
+  joinedDate: Date | null;
+  deadlineDate: Date | null;
+  isWithinWindow: boolean;
+  daysRemaining: number;
+  windowMonths: number;
+}
+
+export function parseTimestampDate(value: unknown): Date | null {
+  if (!value) return null;
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
+  if (typeof value === 'object' && value !== null) {
+    const maybeTs = value as { toDate?: () => Date; seconds?: number };
+    if (typeof maybeTs.toDate === 'function') {
+      const d = maybeTs.toDate();
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    if (typeof maybeTs.seconds === 'number') {
+      return new Date(maybeTs.seconds * 1000);
+    }
+  }
+  if (typeof value === 'string' || typeof value === 'number') {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? null : d;
+  }
+  return null;
+}
+
+export function getUpgradeToPremiumStatus(
+  packageTier: PackageTier,
+  joinedAt: unknown,
+  now = new Date()
+): UpgradeWindowStatus {
+  const requiresUpgrade = packageTier === 'base' || packageTier === 'emprendedor';
+  const joinedDate = parseTimestampDate(joinedAt);
+  if (!requiresUpgrade || !joinedDate) {
+    return {
+      requiresUpgrade,
+      joinedDate,
+      deadlineDate: null,
+      isWithinWindow: true,
+      daysRemaining: requiresUpgrade ? UPGRADE_TO_PREMIUM_MONTHS * 30 : 0,
+      windowMonths: UPGRADE_TO_PREMIUM_MONTHS,
+    };
+  }
+  const deadlineDate = new Date(joinedDate.getTime());
+  deadlineDate.setMonth(deadlineDate.getMonth() + UPGRADE_TO_PREMIUM_MONTHS);
+  const diffMs = deadlineDate.getTime() - now.getTime();
+  return {
+    requiresUpgrade: true,
+    joinedDate,
+    deadlineDate,
+    isWithinWindow: diffMs >= 0,
+    daysRemaining: Math.max(0, Math.ceil(diffMs / 86_400_000)),
+    windowMonths: UPGRADE_TO_PREMIUM_MONTHS,
+  };
 }

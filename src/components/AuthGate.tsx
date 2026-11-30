@@ -6,6 +6,7 @@ import {
   Compass,
   KeyRound,
   LogOut,
+  MapPin,
   Package,
   Search,
   Shield,
@@ -336,9 +337,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   onChange={(e) => setPackageTier(e.target.value as PackageTier)}
                   className="w-full px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white focus:outline-none focus:border-[#8B1E24]"
                 >
-                  <option value="base">Distribuidor Base (975 Bs · 75 PV)</option>
-                  <option value="emprendedor">Emprendedor (1.950 Bs · 150 PV)</option>
-                  <option value="elite">Emprendedor Élite (3.900 Bs · 300 PV)</option>
+                  <option value="base">Paquete Distribuidor (975 Bs · 75 PV · 56.25 CV · Mayorista 2ª compra, sin bonos)</option>
+                  <option value="emprendedor">Emprendedor (1.950 Bs · 150 PV · 112.5 CV · Sin Binario Progresivo 5%)</option>
+                  <option value="elite">Emprendedor Premium (3.900 Bs · 300 PV · 225 CV · Todos los bonos)</option>
                 </select>
               </div>
               <div>
@@ -519,7 +520,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             </div>
             <div>
               <div className="text-xs text-slate-500">Fuentes de Ingreso</div>
-              <div className="text-2xl font-bold text-slate-900 font-mono-num mt-0.5">9 Bonos</div>
+              <div className="text-2xl font-bold text-slate-900 font-mono-num mt-0.5">8 Bonos</div>
               <div className="text-xs text-slate-500">11 rangos de liderazgo</div>
             </div>
             <div>
@@ -546,14 +547,46 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   (PV y CV) y respaldo operativo directo para nuestros afiliados y clientes.
                 </p>
               </div>
-              <div className="mt-6 pt-5 border-t border-slate-100 grid grid-cols-2 gap-4 text-xs">
-                <div>
-                  <div className="font-semibold text-slate-900">Sede Operativa</div>
-                  <div className="text-slate-500 mt-0.5">Santa Cruz, Bolivia</div>
+              <div className="mt-6 pt-5 border-t border-slate-100 space-y-4 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="flex items-start gap-2">
+                    <MapPin className="w-4 h-4 text-[#8B1E24] shrink-0 mt-0.5" />
+                    <div>
+                      <div className="font-semibold text-slate-900">Dirección</div>
+                      <div className="text-slate-500 mt-0.5">
+                        Montero, calle Isaías Parada / Héroes Nacionales
+                      </div>
+                    </div>
+                  </div>
+                  <div>
+                    <div className="font-semibold text-slate-900">Recompra Activa</div>
+                    <div className="text-slate-500 mt-0.5 font-mono-num">75 PV mensuales</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="font-semibold text-slate-900">Recompra Activa</div>
-                  <div className="text-slate-500 mt-0.5 font-mono-num">75 PV mensuales</div>
+
+                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-3">
+                  <a
+                    href="https://www.instagram.com/vive.next22?utm_source=qr&fqnt=MTRmbWV3c3EyaXh5eQ=="
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium hover:border-[#E1306C] hover:text-[#E1306C] transition-colors"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 fill-current text-[#E1306C]" aria-hidden="true">
+                      <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.15 1.45a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
+                    </svg>
+                    <span>Instagram @vive.next22</span>
+                  </a>
+                  <a
+                    href="https://www.facebook.com/share/1E8Vj6kaAU/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-slate-800 font-medium hover:border-[#1877F2] hover:text-[#1877F2] transition-colors"
+                  >
+                    <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 fill-current text-[#1877F2]" aria-hidden="true">
+                      <path d="M13.5 22v-8.2h2.75l.41-3.2H13.5V8.56c0-.93.26-1.56 1.59-1.56h1.7V4.14c-.29-.04-1.3-.14-2.48-.14-2.45 0-4.13 1.5-4.13 4.24v2.36H7.4v3.2h2.78V22h3.32Z" />
+                    </svg>
+                    <span>Facebook Oficial</span>
+                  </a>
                 </div>
               </div>
             </div>
@@ -630,7 +663,11 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                     <div>
                       <div className="flex items-center justify-between text-xs">
                         <span className={featured ? 'text-amber-300 font-semibold' : 'text-slate-500 font-medium'}>
-                          {featured ? 'Plan Completo · Recomendado' : 'Paquete de Inicio'}
+                          {featured
+                            ? 'Plan Premium · Recomendado'
+                            : tier === 'emprendedor'
+                            ? 'Bonos y Premios'
+                            : 'Inicio Distribuidor'}
                         </span>
                         <span className="font-mono-num">
                           {pkg.pv} PV · {pkg.cv} CV
@@ -657,12 +694,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                         }`}
                       >
                         <div className="flex justify-between">
-                          <span>Precio Mayorista Base</span>
-                          <strong className="font-mono-num">{pkg.wholesaleBs.toLocaleString('es-BO')} Bs</strong>
+                          <span>Precio Mayorista</span>
+                          <strong className="font-mono-num">
+                            {pkg.allowsWholesaleOnFirstPurchase
+                              ? `${pkg.wholesaleBs.toLocaleString('es-BO')} Bs`
+                              : 'Desde 2ª compra'}
+                          </strong>
                         </div>
                         <div className="flex justify-between">
-                          <span>Fondo Inicio Rápido (30%)</span>
-                          <strong className="font-mono-num">{pkg.fastStartPoolBs.toLocaleString('es-BO')} Bs</strong>
+                          <span>Bonos del Plan</span>
+                          <strong>{pkg.allowsBonuses ? 'Todos habilitados' : 'Sin bonos'}</strong>
                         </div>
                         <div className="flex justify-between">
                           <span>Bono Unilevel 20%</span>
@@ -671,6 +712,16 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                         <div className="flex justify-between">
                           <span>Binario + Matching + Premios</span>
                           <strong>{pkg.allowsBinaryAndPrizes ? 'Habilitado' : 'No incluido'}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Binario Progresivo (+5%)</span>
+                          <strong>{pkg.allowsProgressiveBinary ? 'Habilitado' : 'No incluido'}</strong>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Ascenso a Emprendedor Premium</span>
+                          <strong>
+                            {pkg.upgradeWindowMonths ? `Hasta ${pkg.upgradeWindowMonths} meses` : 'Nivel máximo'}
+                          </strong>
                         </div>
                       </div>
                     </div>
@@ -766,12 +817,12 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   className="bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col justify-between hover:border-slate-300 transition-colors"
                 >
                   <div>
-                    <div className="aspect-[4/3] bg-slate-100 overflow-hidden">
+                    <div className="aspect-[4/3] bg-white border-b border-slate-100 overflow-hidden flex items-center justify-center p-2">
                       <img
                         src={product.imageUrl}
                         alt={product.name}
                         referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                     </div>
                     <div className="p-5">
@@ -981,18 +1032,51 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       )}
 
       {/* Quiet Footer */}
-      <footer className="bg-white border-t border-slate-200 px-6 lg:px-12 py-6">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-          <div className="font-semibold text-slate-900">
-            Vive Next · Salud, Liderazgo y Libertad
+      <footer className="bg-white border-t border-slate-200 px-6 lg:px-12 py-8">
+        <div className="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-6 text-xs text-slate-500">
+          <div className="space-y-1.5 text-center lg:text-left">
+            <div className="font-semibold text-slate-900">
+              Vive Next · Salud, Liderazgo y Libertad
+            </div>
+            <div className="inline-flex items-center justify-center lg:justify-start gap-1.5 text-slate-600">
+              <MapPin className="w-3.5 h-3.5 text-[#8B1E24] shrink-0" />
+              <span>Dirección: Montero, calle Isaías Parada / Héroes Nacionales</span>
+            </div>
           </div>
-          <div className="flex items-center gap-5">
+
+          <div className="flex flex-wrap items-center justify-center gap-5">
             <a href="#empresa" className="hover:text-slate-900">Empresa</a>
             <a href="#mision-vision" className="hover:text-slate-900">Misión y Visión</a>
             <a href="#precios" className="hover:text-slate-900">Precios</a>
             <a href="#marketplace" className="hover:text-slate-900">Marketplace</a>
           </div>
-          <div>Santa Cruz de la Sierra, Bolivia · 2026</div>
+
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <a
+              href="https://www.instagram.com/vive.next22?utm_source=qr&fqnt=MTRmbWV3c3EyaXh5eQ=="
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Instagram Vive Next"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:border-[#E1306C] hover:text-[#E1306C] transition-colors"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 fill-current text-[#E1306C]" aria-hidden="true">
+                <path d="M7.75 2h8.5A5.75 5.75 0 0 1 22 7.75v8.5A5.75 5.75 0 0 1 16.25 22h-8.5A5.75 5.75 0 0 1 2 16.25v-8.5A5.75 5.75 0 0 1 7.75 2Zm0 1.8A3.95 3.95 0 0 0 3.8 7.75v8.5a3.95 3.95 0 0 0 3.95 3.95h8.5a3.95 3.95 0 0 0 3.95-3.95v-8.5a3.95 3.95 0 0 0-3.95-3.95h-8.5Zm9.15 1.45a1.1 1.1 0 1 1 0 2.2 1.1 1.1 0 0 1 0-2.2ZM12 7a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 1.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4Z" />
+              </svg>
+              <span>Instagram</span>
+            </a>
+            <a
+              href="https://www.facebook.com/share/1E8Vj6kaAU/"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Facebook Vive Next"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-slate-700 hover:border-[#1877F2] hover:text-[#1877F2] transition-colors"
+            >
+              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0 fill-current text-[#1877F2]" aria-hidden="true">
+                <path d="M13.5 22v-8.2h2.75l.41-3.2H13.5V8.56c0-.93.26-1.56 1.59-1.56h1.7V4.14c-.29-.04-1.3-.14-2.48-.14-2.45 0-4.13 1.5-4.13 4.24v2.36H7.4v3.2h2.78V22h3.32Z" />
+              </svg>
+              <span>Facebook</span>
+            </a>
+          </div>
         </div>
       </footer>
     </div>

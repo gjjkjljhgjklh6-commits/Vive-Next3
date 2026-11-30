@@ -116,7 +116,7 @@
         "cv": { "type": "number" },
         "stock": { "type": "integer" },
         "active": { "type": "boolean" },
-        "imageUrl": { "type": "string", "maxLength": 150000 },
+        "imageUrl": { "type": "string", "maxLength": 700000 },
         "description": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -164,6 +164,9 @@
         "receiptNote": { "type": "string", "maxLength": 300 },
         "paymentStatus": { "type": "string", "enum": ["pendiente", "validado", "rechazado"] },
         "validatedBy": { "type": "string", "maxLength": 128 },
+        "paidAmountBs": { "type": "number" },
+        "receiptImageUrl": { "type": "string", "maxLength": 150000 },
+        "verificationCode": { "type": "string", "maxLength": 80 },
         "pinProof": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -210,7 +213,6 @@
             "B4_BINARIO",
             "B5_BINARIO_PROGRESIVO",
             "B6_MATCHING",
-            "B7_LIDERAZGO",
             "B8_PISCINA",
             "B9_ESTILO_VIDA"
           ]
@@ -373,7 +375,7 @@
     },
     "/commissions/{commissionId}": {
       "schema": { "$ref": "#/entities/Commission" },
-      "description": "Comisiones generadas de los bonos 1 al 9"
+      "description": "Comisiones generadas de los bonos del plan"
     },
     "/withdrawals/{withdrawalId}": {
       "schema": { "$ref": "#/entities/Withdrawal" },

@@ -26,7 +26,6 @@ export type BonusType =
   | 'B4_BINARIO'
   | 'B5_BINARIO_PROGRESIVO'
   | 'B6_MATCHING'
-  | 'B7_LIDERAZGO'
   | 'B8_PISCINA'
   | 'B9_ESTILO_VIDA';
 
@@ -138,6 +137,9 @@ export interface Order {
   receiptNote: string;
   paymentStatus: PaymentStatus;
   validatedBy: string;
+  paidAmountBs?: number;
+  receiptImageUrl?: string;
+  verificationCode?: string;
   pinProof?: string;
   createdAt: unknown;
   updatedAt: unknown;

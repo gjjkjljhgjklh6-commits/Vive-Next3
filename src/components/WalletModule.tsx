@@ -151,7 +151,7 @@ export const WalletModule: React.FC<WalletModuleProps> = ({
           <div className="text-2xl font-bold text-slate-900 font-mono-num mt-1">
             {stats.totalHistorical.toLocaleString('es-BO', { minimumFractionDigits: 2 })} Bs
           </div>
-          <div className="text-xs text-slate-500 mt-1">Bonos 1 al 9 acumulados</div>
+          <div className="text-xs text-slate-500 mt-1">Bonos del plan acumulados</div>
         </div>
       </div>
 
@@ -200,7 +200,7 @@ export const WalletModule: React.FC<WalletModuleProps> = ({
                 {displayedCommissions.map((c) => (
                   <tr key={c.id} className="hover:bg-slate-50">
                     <td className="py-2.5 px-3 font-medium text-slate-900">{c.partnerName}</td>
-                    <td className="py-2.5 px-3 text-slate-700">{BONUS_LABELS[c.bonusType]}</td>
+                    <td className="py-2.5 px-3 text-slate-700">{BONUS_LABELS[c.bonusType] || c.bonusType}</td>
                     <td className="py-2.5 px-3 text-slate-500 max-w-xs truncate">{c.description}</td>
                     <td className="py-2.5 px-3 text-right font-mono-num text-slate-700">
                       {c.baseCv.toLocaleString('es-BO')}
