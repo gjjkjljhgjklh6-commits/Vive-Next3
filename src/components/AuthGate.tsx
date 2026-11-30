@@ -132,7 +132,10 @@ export const AuthGate: React.FC<AuthGateProps> = ({
       } else if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
         setError('Se cerró la ventana de inicio de sesión antes de completar el ingreso.');
       } else if (code === 'auth/unauthorized-domain') {
-        setError('Este dominio no está autorizado en Firebase Auth.');
+        const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+        setError(
+          `El dominio "${currentHost}" no está autorizado en Firebase Auth. Agrégalo en Firebase Console → Authentication → Settings → Dominios autorizados.`
+        );
       } else {
         setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión con Google.');
       }

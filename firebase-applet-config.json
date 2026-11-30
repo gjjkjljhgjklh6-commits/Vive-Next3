@@ -1,12 +1,9 @@
 {
-  "projectId": "gen-lang-client-0599777810",
-  "appId": "1:293666561374:web:2a0a4b9d6528137322c3cf",
-  "apiKey": "AIzaSyATYVIl5ooclfQXO_pcv1fQQlqW12oOfCI",
-  "authDomain": "gen-lang-client-0599777810.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-ae270d13-6b3f-4c86-9012-63d10984cf79",
-  "storageBucket": "gen-lang-client-0599777810.firebasestorage.app",
-  "messagingSenderId": "293666561374",
-  "measurementId": "",
-  "oAuthClientId": "293666561374-prno3rtcpakesv08l4r4o3nrcem15vd7.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
+  "projectId": "vive-next",
+  "appId": "1:550657292665:web:dc7020330ffeffa3a317a8",
+  "apiKey": "AIzaSyCqZy3KpcXg-irUeMlhe_WLMK3CA2IHkWY",
+  "authDomain": "vive-next.firebaseapp.com",
+  "firestoreDatabaseId": "(default)",
+  "storageBucket": "vive-next.firebasestorage.app",
+  "messagingSenderId": "550657292665"
 }
