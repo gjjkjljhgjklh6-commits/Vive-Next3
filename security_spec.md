@@ -13,7 +13,7 @@
 2. **Self-Role Escalation**: Usuario no-admin intentando crear `/partners/{uid}` con `role: 'admin'` -> rechazado por `incoming().role == 'socio'`.
 3. **Spoofed Owner UID**: Usuario A intentando crear `/orders/{id}` con `buyerUid: 'usuario_B'` -> rechazado por `incoming().buyerUid == request.auth.uid`.
 4. **Unverified Email Write**: Token con `email_verified: false` intentando escribir en `/orders/{id}` -> rechazado por `isVerified()`.
-5. **Email Admin Spoofing**: Usuario con `email: 'gjjkjljhgjklh6@gmail.com'` pero `email_verified: false` -> rechazado por `request.auth.token.email_verified == true`.
+5. **Email Admin Spoofing**: Usuario con `email: 'gjjkjljhgjklh6@gmail.com'` o `'vivenext1@gmail.com'` pero `email_verified: false` -> rechazado por `request.auth.token.email_verified == true`.
 6. **Direct Order Auto-Validation**: Socio intentando crear `/orders/{id}` directamente con `paymentStatus: 'validado'` -> rechazado por `incoming().paymentStatus == 'pendiente'`.
 7. **Terminal State Bypass on Withdrawal**: Socio intentando cambiar su retiro ya `aprobado` o `rechazado` de vuelta a `pendiente` -> rechazado por bloqueo de estado terminal y restricción solo-admin.
 8. **PII Cross-Read Attack**: Socio B intentando leer `/partners/socioA/private/info` -> rechazado por `isOwnerOrAdmin`.

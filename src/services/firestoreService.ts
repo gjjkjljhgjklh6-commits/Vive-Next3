@@ -42,9 +42,15 @@ import type {
 } from '../types/vivenext';
 
 export const BOOTSTRAPPED_ADMIN_EMAIL = 'gjjkjljhgjklh6@gmail.com';
+export const BOOTSTRAPPED_ADMIN_EMAILS = [
+  'gjjkjljhgjklh6@gmail.com',
+  'vivenext1@gmail.com',
+] as const;
 
 export function isUserBootstrappedAdmin(email?: string | null, emailVerified?: boolean | null): boolean {
-  return Boolean(emailVerified && email === BOOTSTRAPPED_ADMIN_EMAIL);
+  if (!emailVerified || !email) return false;
+  const normalized = email.trim().toLowerCase();
+  return BOOTSTRAPPED_ADMIN_EMAILS.some((adminEmail) => adminEmail === normalized);
 }
 
 export function normalizeAffiliatePin(raw: string): string {
